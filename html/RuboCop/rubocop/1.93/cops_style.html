@@ -19343,20 +19343,9 @@ end</code></pre>
 <p>Checks for lambdas and procs that always return nil,
 which can be replaced with an empty lambda or proc instead.</p>
 </div>
-<div class="admonitionblock note">
-<table>
-<tr>
-<td class="icon">
-<i class="fa icon-note" title="Note"></i>
-</td>
-<td class="content">
-A <code>proc</code> that returns nil via an explicit <code>return</code> is allowed,
-because in a <code>proc</code> <code>return</code> exits the enclosing method, so removing it
-would change behavior. A lambda is still reported, since there <code>return</code>
-only exits the lambda itself.
-</td>
-</tr>
-</table>
+<div class="paragraph">
+<p>In a non-lambda proc, <code>return</code> and <code>break</code> are non-local exits.
+They cannot be removed even when their argument is <code>nil</code>.</p>
 </div>
 <div class="sect2">
 <h3 id="examples-stylenillambda">
@@ -19372,10 +19361,6 @@ end
 
 proc { nil }
 
-Proc.new do
-  break nil
-end
-
 # good
 -&gt; {}
 
@@ -19386,7 +19371,8 @@ end
 
 proc {}
 
-Proc.new { nil if x }</code></pre>
+Proc.new { nil if x }
+proc { break nil }</code></pre>
 </div>
 </div>
 </div>

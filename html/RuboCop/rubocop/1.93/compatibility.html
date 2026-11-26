@@ -165,7 +165,7 @@ The table above is about <strong>runtime</strong> support (which Ruby can run Ru
 <a class="anchor" href="#parser-engines"></a>Parser engines</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>RuboCop supports two parser backends, configured via
+<p>RuboCop supports three parser backends, configured via
 <a href="configuration.html#setting-the-parser-engine" class="xref page"><code>ParserEngine</code></a>:</p>
 </div>
 <div class="ulist">
@@ -176,10 +176,13 @@ The table above is about <strong>runtime</strong> support (which Ruby can run Ru
 <li>
 <p><strong><code>parser_prism</code></strong> — the <a href="https://github.com/ruby/prism">Prism</a> translation layer. Supports analyzing Ruby 3.3+ code and tends to be faster.</p>
 </li>
+<li>
+<p><strong><code>prism</code></strong> — Prism without the translation layer. Supports analyzing Ruby 3.3+ code and needs Prism 2.0 or later.</p>
+</li>
 </ul>
 </div>
 <div class="paragraph">
-<p>Since RuboCop 1.75, <code>parser_prism</code> is used by default when <code>TargetRubyVersion</code> is 3.4 or higher.</p>
+<p>By default RuboCop uses Prism when <code>TargetRubyVersion</code> is 3.3 or higher, and <code>parser_whitequark</code> otherwise. With Prism 2.0 or later that is the <code>prism</code> engine, with an older Prism it is <code>parser_prism</code>. <code>rubocop -V</code> shows the engine in use.</p>
 </div>
 </div>
 </div>
