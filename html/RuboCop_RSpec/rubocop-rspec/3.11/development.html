@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Development :: RuboCop RSpec</title>
+    <link rel="prev" href="third_party_rspec_syntax_extensions.html">
+    <link rel="next" href="cops_rspec.html">
+    <meta name="generator" content="Antora 3.2.2">
+    <link rel="stylesheet" href="../../_/css/site.css">
+<link rel="stylesheet" href="../../_/css/fixes.css">
+<style>:root{--docsearch-primary-color: #bd362f} </style>
+<link rel="icon" href="../../_/img/favicon.ico" type="image/x-icon">
+  </head>
+  <body class="article">
+
+<div class="body">
+
+<main class="article">
+
+  <div class="content">
+
+<article class="doc">
+<h1 class="page" data-type="guide">Development</h1>
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>This page describes considerations when developing RSpec-specific cops. It is intended to be a complement to the general <a href="https://docs.rubocop.org/rubocop/development.html">RuboCop development documentation</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="create-a-new-cop" data-type="section">
+<a class="anchor" href="#create-a-new-cop"></a>Create a new cop</h2>
+<div class="sectionbody">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Clone the repository and run <code>bundle install</code> if not done yet.
+The following rake task can only be run inside the rubocop project directory itself.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Use the bundled rake task <code>new_cop</code> to generate a cop template:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sh hljs" data-lang="sh">$ bundle exec rake 'new_cop[RSpec/CopName]'
+[create] lib/rubocop/cop/rspec/cop_name.rb
+[create] spec/rubocop/cop/rspec/cop_name_spec.rb
+[modify] lib/rubocop/cop/rspec.rb - `register_cop :CopName, "#{__dir__}/rspec/cop_name"` was injected.
+[modify] A configuration for the cop is added into config/default.yml.
+Do 4 steps:
+  1. Modify the description of RSpec/CopName in config/default.yml
+  2. Implement your new cop in the generated file!
+  3. Add an entry about new cop to CHANGELOG.md
+  4. Commit your new cop with a message such as
+     e.g. "Add new `#{badge}` cop"</code></pre>
+</div>
+</div>
+<div class="sect2">
+<h3 id="choose-a-name" data-type="section">
+<a class="anchor" href="#choose-a-name"></a>Choose a Name</h3>
+<div class="paragraph">
+<p>Use the following rules to give the new cop a name:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Pick a department. See the <a href="cops.html" class="xref page">list of existing departments</a></p>
+</li>
+<li>
+<p>The name is self-explanatory</p>
+</li>
+<li>
+<p>The name explains the offense the cop detects, e.g. <code>ExtraSpacing</code></p>
+</li>
+<li>
+<p>The name starts with a noun instead of a verb, e.g. <code>ArrayAlignment</code> instead of <code>AlignArray</code></p>
+</li>
+<li>
+<p>The name is easy to understand, e.g. <code>IndentationStyle</code> instead of just <code>Tab</code></p>
+</li>
+<li>
+<p>The name is specific, e.g. <code>DuplicateHashKey</code> instead of just <code>DuplicateKey</code></p>
+</li>
+<li>
+<p>The name is neutral when possible and accommodates multiple styles when feasible, e.g. <code>EmptyLineBeforeBegin</code>.</p>
+</li>
+<li>
+<p>The name uses commonly-used terms, e.g. <code>RedundantPercentI</code> instead of <code>RedundantPercentSymbolArray</code></p>
+</li>
+<li>
+<p>The name uses correct terms, e.g. arguments in a method call, and parameters in a method signature</p>
+</li>
+<li>
+<p>Lines with no symbols are called "empty", not "blank", e.g. <code>LeadingEmptyLines</code> instead of <code>LeadingBlankLines</code></p>
+</li>
+<li>
+<p>Prefer "redundant" to "unneeded", e.g. <code>RedundantSelf</code> instead of <code>UnneededSelf</code></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>See the <a href="https://github.com/rubocop/rubocop/blob/12fd014e255617a08b7b42aa5df0745e7382af88/config/obsoletion.yml#L4">"renamed" section of <code>config/obsoletion.yml</code></a>
+for good and bad examples (old name is on the left, new name on the right).</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="base-class" data-type="section">
+<a class="anchor" href="#base-class"></a>Base class</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The <code>RuboCop::Cop::RSpec::Base</code> class includes the <code>RuboCop::RSpec::Language</code> module, which provides convenient <a href="https://docs.rubocop.org/rubocop-ast/node_pattern.html">node pattern DSL</a> matchers that will automatically account for any <a href="usage.html#rspec-dsl-configuration" class="xref page">custom RSpec DSL configuration</a>.</p>
+</div>
+<div class="paragraph">
+<p>For example, if the project defines <a href="https://github.com/test-prof/test-prof/blob/master/docs/recipes/let_it_be.md"><code>let_it_be</code></a> as a <code>Helper</code>, then all cops will find <code>let_it_be</code> when using the <code>let?</code> matcher.</p>
+</div>
+<div class="sect2">
+<h3 id="language-module-and-node-pattern-dsl" data-type="section">
+<a class="anchor" href="#language-module-and-node-pattern-dsl"></a>Language module and node pattern DSL</h3>
+<div class="paragraph">
+<p>When writing matchers for standard RSpec constructs, always use the <code>Language</code> module’s matchers rather than hardcoding method names. The <code>Language</code> module reads from the <code>RSpec/Language</code> section of the RuboCop configuration, so matchers automatically adapt to user-defined aliases.</p>
+</div>
+<div class="paragraph">
+<p><code>RuboCop::Cop::RSpec::Base</code> includes <code>RuboCop::RSpec::Language</code>. But if you write a standalone module that needs these matchers (e.g. a mixin), you should include <code>RuboCop::RSpec::Language</code> explicitly:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">module RuboCop
+  module Cop
+    module RSpec
+      module MyMixin
+        include RuboCop::RSpec::Language
+        extend RuboCop::NodePattern::Macros
+
+        # Uses the Language-aware #Helpers.all predicate
+        def_node_matcher :helper_call?, &lt;&lt;~PATTERN
+          (block (send nil? #Helpers.all ...) ...)
+        PATTERN
+      end
+    end
+  end
+end</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The following built-in matchers are provided by the <code>Language</code> module:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 75%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Matcher</th>
+<th class="tableblock halign-left valign-top">Matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>example_group?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Example group blocks: <code>describe</code>, <code>context</code>, and any configured aliases, including focused (<code>fdescribe</code>) and skipped (<code>xdescribe</code>) variants.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>shared_group?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Shared group blocks: <code>shared_examples</code>, <code>shared_context</code>, and any configured aliases.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>spec_group?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Any spec group — equivalent to <code>example_group? || shared_group?</code>.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>example_group_with_body?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An example group block that has a non-empty body.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>example?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Example blocks: <code>it</code>, <code>example</code>, <code>specify</code>, and any configured aliases, including focused and skipped/pending variants.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>hook?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hook blocks: <code>before</code>, <code>after</code>, <code>around</code>, and any configured aliases.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>let?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Helper blocks: <code>let</code>, <code>let!</code>, and any custom helpers registered under <code>Helpers</code> in the language config. Also matches the <code>let(:x, &amp;method(:helper))</code> proc-forwarding form.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>subject?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Subject blocks: <code>subject</code>, <code>subject!</code>, and any configured aliases.</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>include?(node)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Include calls: <code>include_context</code>, <code>include_examples</code>, and any configured aliases — both the block and the bare send form.</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Because these matchers delegate to <code>Language.config</code>, they respect any custom DSL configuration the user has set. Never match against a hardcoded list of method names like <code>[:describe, :context]</code> — use the appropriate Language matcher instead.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="custom-hooks" data-type="section">
+<a class="anchor" href="#custom-hooks"></a>Custom hooks</h3>
+<div class="paragraph">
+<p>The <code>TopLevelGroup</code> mixin (<code>RuboCop::Cop::RSpec::TopLevelGroup</code>) provides two callback hooks that are invoked once per top-level spec group during <code>on_new_investigation</code>, before any per-node <code>on_block</code> callbacks run:</p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1"><code>on_top_level_example_group(node)</code></dt>
+<dd>
+<p>Called for each top-level node that is an example group (e.g. <code>describe</code>, <code>context</code>). Override this method to inspect the root-level describe/context blocks of a file.</p>
+</dd>
+<dt class="hdlist1"><code>on_top_level_group(node)</code></dt>
+<dd>
+<p>Called for every top-level spec group node — both example groups and shared groups. Override this for logic that applies to any top-level RSpec grouping.</p>
+</dd>
+</dl>
+</div>
+<div class="paragraph">
+<p>To use these hooks, include the mixin and override the relevant method:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">class MyTopLevelCop &lt; Base
+  include TopLevelGroup
+
+  def on_top_level_example_group(node)
+    # called once per top-level describe/context block
+    add_offense(node, message: 'Top-level example group offense')
+  end
+end</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The mixin also exposes <code>top_level_groups</code> which returns all top-level spec group nodes for the current file, which can be useful for cross-group analysis.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="helper-modules" data-type="section">
+<a class="anchor" href="#helper-modules"></a>Helper modules</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The <code>lib/rubocop/cop/rspec/mixin/</code> directory contains a set of reusable modules that cops can include. The modules are autoloaded on demand; a new module needs an <code>autoload</code> entry in <code>lib/rubocop/cop/rspec/mixin.rb</code>.</p>
+</div>
+<div class="sect2">
+<h3 id="toplevelgroup" data-type="section">
+<a class="anchor" href="#toplevelgroup"></a>TopLevelGroup</h3>
+<div class="paragraph">
+<p>Provides <code>on_top_level_example_group</code> and <code>on_top_level_group</code> callback hooks and the <code>top_level_groups</code> helper. See <a href="#_custom_hooks">Custom hooks</a> above.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="insideexamplegroup" data-type="section">
+<a class="anchor" href="#insideexamplegroup"></a>InsideExampleGroup</h3>
+<div class="paragraph">
+<p>Provides <code>inside_example_group?(node)</code> to check whether a node appears inside any example group (rather than at the top level).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">include InsideExampleGroup
+
+def on_send(node)
+  return unless inside_example_group?(node)
+  # ...
+end</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="insideexample" data-type="section">
+<a class="anchor" href="#insideexample"></a>InsideExample</h3>
+<div class="paragraph">
+<p>Provides <code>inside_example?(node)</code> to check whether a node appears inside an example block (e.g. inside an <code>it</code> block).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">include InsideExample
+
+def on_send(node)
+  return unless inside_example?(node)
+  # ...
+end</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="finalendlocation" data-type="section">
+<a class="anchor" href="#finalendlocation"></a>FinalEndLocation</h3>
+<div class="paragraph">
+<p>Provides <code>final_end_location(node)</code> which returns the true end location of a node, accounting for any heredoc strings the node contains. A node with a heredoc body can have its <code>loc.end</code> before the heredoc terminator, so this helper ensures you get the last meaningful source line.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">include FinalEndLocation
+
+end_line = final_end_location(node).line</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="commentshelp" data-type="section">
+<a class="anchor" href="#commentshelp"></a>CommentsHelp</h3>
+<div class="paragraph">
+<p>Includes <code>FinalEndLocation</code> and adds helpers for computing source ranges that span the node together with any leading comments:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>source_range_with_comment(node)</code> — returns a <code>Parser::Source::Range</code> that covers the node from the start of its first attached comment to the final end (including heredoc endings).</p>
+</li>
+<li>
+<p><code>begin_pos_with_comment(node)</code> — range starting at the beginning of the first attached comment line (or the node itself if no comment precedes it).</p>
+</li>
+<li>
+<p><code>start_line_position(node)</code> / <code>end_line_position(node)</code> — line-aligned ranges for the first and last lines of the node.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>These are used by <code>MoveNode</code> to ensure that when a node is relocated, its preceding comments move with it.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="movenode-corrector" data-type="section">
+<a class="anchor" href="#movenode-corrector"></a>MoveNode corrector</h3>
+<div class="paragraph">
+<p><code>RuboCop::RSpec::Corrector::MoveNode</code> is a corrector helper (not a mixin) that moves a node and its leading comments to a new position. Construct it with the node to move, the corrector, and the processed source:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">def autocorrect(corrector, node)
+  move_node = RuboCop::RSpec::Corrector::MoveNode.new(
+    node, corrector, processed_source
+  )
+  move_node.move_before(target_node)  # insert before target
+  # or:
+  move_node.move_after(target_node)   # insert after target
+end</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>move_before</code> and <code>move_after</code> both remove the original node (including its surrounding blank lines) and insert it with correct indentation relative to <code>target_node</code>. The corrector is aware of heredocs and comments via <code>CommentsHelp</code> and <code>FinalEndLocation</code>.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="emptylineseparation" data-type="section">
+<a class="anchor" href="#emptylineseparation"></a>EmptyLineSeparation</h3>
+<div class="paragraph">
+<p>Provides <code>missing_separating_line_offense(node)</code> to flag a missing blank line after a node. Handles heredocs and <code>rubocop:enable</code> directives correctly when deciding where the expected blank line should appear.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">include EmptyLineSeparation
+
+def on_block(node)
+  missing_separating_line_offense(node) do |method_name|
+    format(MSG, method: method_name)
+  end
+end</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="variable" data-type="section">
+<a class="anchor" href="#variable"></a>Variable</h3>
+<div class="paragraph">
+<p>Provides <code>variable_definition?(node)</code> which captures the name symbol from any <code>let</code>, <code>let!</code>, <code>subject</code>, <code>subject!</code>, or custom helper/subject call. Useful for cops that check the names of memoized helpers.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">include Variable
+
+def on_send(node)
+  variable_definition?(node) do |name|
+    add_offense(node) if name.to_s.start_with?('_')
+  end
+end</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="metadata" data-type="section">
+<a class="anchor" href="#metadata"></a>Metadata</h3>
+<div class="paragraph">
+<p>Provides node matchers and an <code>on_block</code> hook that calls <code>on_metadata(symbols, hash)</code> for any RSpec node that carries metadata (symbols or hash pairs after the description string). Implement <code>on_metadata</code> in the cop to handle the metadata arguments.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">include Metadata
+
+def on_metadata(symbols, hash)
+  symbols.each { |sym| check_symbol(sym) }
+end</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="skiporpending" data-type="section">
+<a class="anchor" href="#skiporpending"></a>SkipOrPending</h3>
+<div class="paragraph">
+<p>Provides two node matchers for detecting skip/pending markers:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>skipped_in_metadata?(node)</code> — matches a send node whose argument list contains <code>:skip</code> or <code>:pending</code> as a symbol or hash key.</p>
+</li>
+<li>
+<p><code>skip_or_pending_inside_block?(node)</code> — matches a block that directly contains a <code>skip</code> or <code>pending</code> call.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="namespace" data-type="section">
+<a class="anchor" href="#namespace"></a>Namespace</h3>
+<div class="paragraph">
+<p>Provides <code>namespace(node)</code> which returns an array of enclosing module/class names as strings, from outermost to innermost (e.g. <code>['A', 'B', 'C']</code> for a node inside <code>module A; module B; module C</code>).</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">include Namespace
+
+def on_top_level_example_group(node)
+  full_name = (namespace(node) + [node.arguments.first.value]).join('::')
+  # ...
+end</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="repeateditems" data-type="section">
+<a class="anchor" href="#repeateditems"></a>RepeatedItems</h3>
+<div class="paragraph">
+<p>Provides <code>find_repeated_groups(items, key_proc:)</code> and <code>add_repeated_lines(items)</code> for detecting duplicates in a collection of nodes. <code>find_repeated_groups</code> groups items by a key proc and returns only groups with more than one member. <code>add_repeated_lines</code> maps each item to a <code>[item, other_lines]</code> pair so an offense message can cite the locations of the duplicates.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="writing-specs" data-type="section">
+<a class="anchor" href="#writing-specs"></a>Writing specs</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>When working on RSpec-specific cops, ensure that the <a href="https://github.com/rubocop/rubocop-rspec/blob/master/config/default.yml">default language config</a> is loaded for all RSpec specs. For example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">require 'rubocop/rspec/shared_contexts/default_rspec_language_config_context'
+
+RSpec.config do |config|
+  # Set metadata on all cop specs
+  config.define_derived_metadata(file_path: %r{/spec/rubocop/cop/}) do |meta|
+    meta[:type] = :cop_spec
+  end
+
+  # Include RuboCop's config shared context for all cop specs
+  config.define_derived_metadata(type: :cop_spec) do |meta|
+    meta[:config] = true
+  end
+
+  config.include_context 'with default RSpec/Language config', :config
+end</code></pre>
+</div>
+</div>
+</div>
+</div>
+
+</article>
+  </div>
+</main>
+</div>
+<footer class="footer">
+  <p>Copyright (C) 2012-2026 <a href="https://batsov.com">Bozhidar Batsov</a> and RuboCop contributors.</p>
+  <p>Except where otherwise noted, docs.rubocop.org is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution-ShareAlike 4.0 International</a> (CC BY-SA 4.0).</p>
+</footer>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+  </body>
+</html>

@@ -7,10 +7,10 @@
     <title>RSpec :: RuboCop RSpec</title>
     <link rel="prev" href="development.html">
     <meta name="generator" content="Antora 3.2.2">
-    <link rel="stylesheet" href="../_/css/site.css">
-<link rel="stylesheet" href="../_/css/fixes.css">
+    <link rel="stylesheet" href="../../_/css/site.css">
+<link rel="stylesheet" href="../../_/css/fixes.css">
 <style>:root{--docsearch-primary-color: #bd362f} </style>
-<link rel="icon" href="../_/img/favicon.ico" type="image/x-icon">
+<link rel="icon" href="../../_/img/favicon.ico" type="image/x-icon">
   </head>
   <body class="article">
 
@@ -2766,6 +2766,94 @@ it { does_something }</code></pre>
 </li>
 <li>
 <p><a href="https://www.rubydoc.info/gems/rubocop-rspec/RuboCop/Cop/RSpec/EmptyLineAfterHook" class="bare">https://www.rubydoc.info/gems/rubocop-rspec/RuboCop/Cop/RSpec/EmptyLineAfterHook</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="rspecemptylineaftersharedinclusion" data-type="test">
+<a class="anchor" href="#rspecemptylineaftersharedinclusion"></a>RSpec/EmptyLineAfterSharedInclusion</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+<col style="width: 20%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Enabled by default</th>
+<th class="tableblock halign-left valign-top">Safe</th>
+<th class="tableblock halign-left valign-top">Supports autocorrection</th>
+<th class="tableblock halign-left valign-top">Version Added</th>
+<th class="tableblock halign-left valign-top">Version Changed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Pending</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Always</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3.11</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Checks for empty line after shared example inclusion.</p>
+</div>
+<div class="sect2">
+<h3 id="examples-rspecemptylineaftersharedinclusion">
+<a class="anchor" href="#examples-rspecemptylineaftersharedinclusion"></a>Examples</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby"># bad
+RSpec.describe User do
+  include_context 'with_authentication'
+  it { does_something }
+end
+
+# bad
+RSpec.describe User do
+  it_behaves_like 'a sortable'
+  it { does_something }
+end
+
+# good
+RSpec.describe User do
+  include_context 'with_authentication'
+
+  it { does_something }
+end
+
+# good
+RSpec.describe User do
+  it_behaves_like 'a sortable'
+
+  it { does_something }
+end
+
+# good - multiple shared example inclusions grouped together
+RSpec.describe User do
+  include_context 'with_authentication'
+  include_context 'with_authorization'
+
+  it { does_something }
+end</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="references-rspecemptylineaftersharedinclusion">
+<a class="anchor" href="#references-rspecemptylineaftersharedinclusion"></a>References</h3>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://www.rubydoc.info/gems/rubocop-rspec/RuboCop/Cop/RSpec/EmptyLineAfterSharedInclusion" class="bare">https://www.rubydoc.info/gems/rubocop-rspec/RuboCop/Cop/RSpec/EmptyLineAfterSharedInclusion</a></p>
 </li>
 </ul>
 </div>
@@ -6057,10 +6145,10 @@ it { is_expected.to match_array(%w(tremble in fear foolish mortals)) }</code></p
 <tbody>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Pending</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Yes</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Always</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Always (Unsafe)</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">3.10</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">-</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="#next">[next]</a></p></td>
 </tr>
 </tbody>
 </table>
@@ -6072,6 +6160,26 @@ matcher is a simple string literal without regex-specific features.</p>
 <p>When <code>match</code> is used with a regex that contains only literal characters
 (no anchors, character classes, quantifiers, alternations, or
 metacharacters), it’s clearer to use the <code>include</code> matcher instead.</p>
+</div>
+<div class="sect2">
+<h3 id="safety-rspecmatchwithsimpleregex">
+<a class="anchor" href="#safety-rspecmatchwithsimpleregex"></a>Safety</h3>
+<div class="paragraph">
+<p>This cop is unsafe because <code>match</code> and <code>include</code> behave differently
+for values that are not strings. <code>match</code> uses <code>Regexp#===</code>, which
+also matches symbols, while <code>include</code> requires the actual value to
+respond to <code>include?</code>. For collections, <code>include</code> checks for an
+element (or a key, for hashes) instead of matching a pattern.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-ruby hljs" data-lang="ruby">expect(:foobar).to match(/foo/)     # passes
+expect(:foobar).to include('foo')   # fails
+
+expect(['foo']).to match(/foo/)     # fails
+expect(['foo']).to include('foo')   # passes</code></pre>
+</div>
+</div>
 </div>
 <div class="sect2">
 <h3 id="examples-rspecmatchwithsimpleregex">
@@ -9316,6 +9424,11 @@ allow(Foo).to receive(:bar).and_return(bar.baz)</code></pre>
 <div class="paragraph">
 <p>Group lets together</p>
 </div>
+<div class="paragraph">
+<p>Autocorrection does not move a <code>let!</code> above a hook, because <code>let!</code>
+runs as a <code>before</code> hook and moving it would change the order in which
+the setup runs.</p>
+</div>
 <div class="sect2">
 <h3 id="examples-rspecscatteredlet">
 <a class="anchor" href="#examples-rspecscatteredlet"></a>Examples</h3>
@@ -9974,7 +10087,8 @@ my_class_spec.rb         # describe MyClass, '#method'
 # good
 my_class_spec.rb         # describe MyClass
 my_class_method_spec.rb  # describe MyClass, '#method'
-my_class/method_spec.rb  # describe MyClass, '#method'</code></pre>
+my_class/method_spec.rb  # describe MyClass, '#method'
+my_class/_partial_spec.rb # describe MyClass</code></pre>
 </div>
 </div>
 <div class="sect3">
@@ -11226,7 +11340,7 @@ expect(foo).to receive(:bar).and_yield(1)</code></pre>
   <p>Copyright (C) 2012-2026 <a href="https://batsov.com">Bozhidar Batsov</a> and RuboCop contributors.</p>
   <p>Except where otherwise noted, docs.rubocop.org is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution-ShareAlike 4.0 International</a> (CC BY-SA 4.0).</p>
 </footer>
-<script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
-<script async src="../_/js/vendor/highlight.js"></script>
+<script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
   </body>
 </html>
